@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+venv/
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data (keep sample, ignore large local exports if regenerated)
+*.pyc
+
+# Power BI temp files
+*.pbix.tmp
+~$*.pbix

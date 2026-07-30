@@ -1,0 +1,136 @@
+/* ==================================================================
+   POWER BI DAX MEASURES — Telco Customer Churn Dashboard
+   Data source: datasets/telco_clean.csv (import as table "Telco")
+   ================================================================== */
+
+-- Core KPIs -----------------------------------------------------
+
+Total Customers =
+COUNTROWS ( Telco )
+
+Churned Customers =
+CALCULATE ( COUNTROWS ( Telco ), Telco[Churn] = "Yes" )
+
+Churn Rate % =
+DIVIDE ( [Churned Customers], [Total Customers], 0 )
+
+Retention Rate % =
+1 - [Churn Rate %]
+
+Total Revenue =
+SUM ( Telco[TotalCharges] )
+
+Avg Monthly Charges =
+AVERAGE ( Telco[MonthlyCharges] )
+
+Avg Tenure (Months) =
+AVERAGE ( Telco[tenure] )
+
+Monthly Revenue at Risk =
+CALCULATE ( SUM ( Telco[MonthlyCharges] ), Telco[Churn] = "Yes" )
+
+Annualized Revenue at Risk =
+[Monthly Revenue at Risk] * 12
+
+
+-- Segmented / Comparative Measures -------------------------------
+
+Churn Rate - Month to Month =
+CALCULATE ( [Churn Rate %], Telco[Contract] = "Month-to-month" )
+
+Churn Rate - One Year =
+CALCULATE ( [Churn Rate %], Telco[Contract] = "One year" )
+
+Churn Rate - Two Year =
+CALCULATE ( [Churn Rate %], Telco[Contract] = "Two year" )
+
+Churn Rate - Fiber =
+CALCULATE ( [Churn Rate %], Telco[InternetService] = "Fiber optic" )
+
+Churn Rate - DSL =
+CALCULATE ( [Churn Rate %], Telco[InternetService] = "DSL" )
+
+High Risk Customers =
+CALCULATE (
+    COUNTROWS ( Telco ),
+    Telco[Contract] = "Month-to-month",
+    Telco[PaymentMethod] = "Electronic check"
+)
+
+High Risk Churn Rate % =
+CALCULATE (
+    [Churn Rate %],
+    Telco[Contract] = "Month-to-month",
+    Telco[PaymentMethod] = "Electronic check"
+)
+
+Upsell Candidates (Loyal M2M) =
+CALCULATE (
+    COUNTROWS ( Telco ),
+    Telco[Contract] = "Month-to-month",
+    Telco[tenure] >= 24
+)
+
+
+-- Time Intelligence (uses derived SignupDate) ----------------------
+
+Signups This Period =
+COUNTROWS ( Telco )
+
+Churn Rate Prior Period =
+CALCULATE (
+    [Churn Rate %],
+    DATEADD ( 'Calendar'[Date], -1, MONTH )
+)
+
+Churn Rate Trend (MoM) =
+[Churn Rate %] - [Churn Rate Prior Period]
+
+
+-- Conditional Formatting Helper Measures ---------------------------
+
+Churn Rate Status =
+SWITCH (
+    TRUE (),
+    [Churn Rate %] >= 0.35, "Critical",
+    [Churn Rate %] >= 0.20, "Warning",
+    "Healthy"
+)
+
+KPI Card Color =
+SWITCH (
+    TRUE (),
+    [Churn Rate %] >= 0.35, "#E63946",
+    [Churn Rate %] >= 0.20, "#F4A261",
+    "#2A9D8F"
+)
+
+
+-- Calculated Columns (added on the Telco table) ---------------------
+
+TenureGroup =
+SWITCH (
+    TRUE (),
+    Telco[tenure] <= 6, "0-6 mo",
+    Telco[tenure] <= 12, "7-12 mo",
+    Telco[tenure] <= 24, "13-24 mo",
+    Telco[tenure] <= 48, "25-48 mo",
+    "49+ mo"
+)
+
+RiskTier =
+SWITCH (
+    TRUE (),
+    Telco[Contract] = "Month-to-month" && Telco[PaymentMethod] = "Electronic check", "High Risk",
+    Telco[Contract] = "Month-to-month", "Medium Risk",
+    Telco[Contract] = "One year", "Low-Medium Risk",
+    "Low Risk"
+)
+
+NumAddOnServices =
+( IF ( Telco[OnlineSecurity] = "Yes", 1, 0 ) ) +
+( IF ( Telco[OnlineBackup] = "Yes", 1, 0 ) ) +
+( IF ( Telco[DeviceProtection] = "Yes", 1, 0 ) ) +
+( IF ( Telco[TechSupport] = "Yes", 1, 0 ) ) +
+( IF ( Telco[StreamingTV] = "Yes", 1, 0 ) ) +
+( IF ( Telco[StreamingMovies] = "Yes", 1, 0 ) )
